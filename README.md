@@ -1,117 +1,123 @@
 # Agent Flow
 
-ระบบส่งงานต่อกันระหว่าง Claude, Codex และ CodeArts ทำงานเบื้องหลังบน Mac และคุมจากแอป Agent Flow
+Hands work between Claude, Codex, CodeArts and OpenAI-style APIs. It runs in the background on a Mac, and you control it from the Agent Flow app.
 
-## ติดตั้งหรืออัปเดต
+## Install or update
 
-ต้องมี Node.js 20 ขึ้นไป แล้วดับเบิลคลิก `install.command` ตัวติดตั้งจะสร้าง
+You need Node.js 20 or newer. Double-click `install.command`. The installer creates:
 
-- โปรแกรมเบื้องหลังที่เริ่มเองเมื่อล็อกอิน (`~/Library/LaunchAgents/local.agent-flow.plist`)
-- แอป `~/Applications/Agent Flow.app` เป็นหน้าต่างของตัวเอง ไม่ใช้ Chrome ปิดแล้วงานยังรันต่อ บิ้วจาก `mac/` ตอนติดตั้ง ถ้าแก้ไฟล์ใน `mac/` ให้รัน `node install.mjs --app` ส่วนการแก้หน้าจอใน `public/` แค่กด ⌘R
+- a background service that starts when you log in (`~/Library/LaunchAgents/local.agent-flow.plist`)
+- the app `~/Applications/Agent Flow.app`, with its own window and no Chrome. Work goes on after you close it. It is built from `mac/` at install time. After changing files in `mac/`, run `node install.mjs --app`. Changes to the screen in `public/` only need ⌘R.
 
-ติดตั้ง `codex` หรือ `codearts` เพิ่มภายหลัง ให้รัน `install.command` ซ้ำเพื่อให้โปรแกรมหาคำสั่งใหม่เจอ
-เอาออกด้วย `uninstall.command` ข้อมูลใน `data/` จะยังอยู่
+If you install `codex` or `codearts` later, run `install.command` again so the service finds the new command.
+To remove it, run `uninstall.command`. The data in `data/` stays.
 
-## คีย์ของ CodeArts
+The messages of the installer and of the `.command` files are in Thai.
 
-CodeArts สั่งงานแบบเบื้องหลังได้เมื่อมีคีย์ AK/SK จาก Huawei Cloud ดับเบิลคลิก `codearts-key.command` เพื่อใส่ คีย์เก็บใน Keychain ของ Mac และส่งให้เฉพาะคำสั่ง `codearts`
+## CodeArts key
 
-## ทำงานเบื้องหลัง
+CodeArts can work in the background once it has an AK/SK key from Huawei Cloud. Double-click `codearts-key.command` to enter it, or add it under "Connections & agents". The key is kept in the macOS Keychain and given only to the `codearts` command.
 
-| เหตุการณ์ | ผล |
+## Working in the background
+
+| Event | What happens |
 |---|---|
-| ปิดหน้าต่าง | งานทำต่อ |
-| ไม่ได้แตะเครื่อง | โปรแกรมกันไม่ให้เครื่องหลับเองระหว่างที่มีงาน |
-| พับจอหรือสั่ง Sleep | งานหยุดชั่วคราว คำขอที่ค้างอยู่อาจล้มเหลว กดทำต่อได้ |
-| ปิดเครื่องหรือออกจากระบบ | งานหยุด เมื่อล็อกอินใหม่ กล่องที่อ่านอย่างเดียวเริ่มทำใหม่เอง กล่องที่แก้ไฟล์รอให้กดทำต่อ |
+| You close the window | Work goes on |
+| You leave the computer idle | The service keeps it from sleeping while there is work |
+| You close the lid or choose Sleep | Work pauses. A request in flight may fail, and you can resume it |
+| You shut down or log out | Work stops. At the next login, boxes that only read start again by themselves, and boxes that edit files wait for you to resume them |
 
-project ที่ใช้โฟลเดอร์เดียวกันจะต่อคิวกัน คนละโฟลเดอร์ทำพร้อมกันได้ 3 รอบ
+Projects that use the same folder wait for each other. Runs in different folders go at the same time, up to 3.
 
-## สิทธิ์ของแต่ละกล่อง
+## What each box may do
 
-| ตัว | อ่านอย่างเดียว | แก้ไฟล์ได้ |
+| Source | Read only | Can edit files |
 |---|---|---|
-| Claude | ใช้ได้แค่เครื่องมืออ่านและค้นไฟล์ | `acceptEdits`: แก้ไฟล์ได้ แต่คำสั่งอื่นส่วนใหญ่ถูกปฏิเสธ |
-| Codex | sandbox `read-only` | sandbox `workspace-write` |
-| CodeArts | agent `plan` | agent `build` กับ `--auto` ใน sandbox |
-| OpenAI และ Compatible API | เครื่องมืออ่านและค้นไฟล์ของแอป | เพิ่มเครื่องมือสร้างและแก้ไฟล์ในโฟลเดอร์ project |
+| Claude | Only the tools that read and search files | `acceptEdits`: can edit files, and most other commands are refused |
+| Codex | `read-only` sandbox | `workspace-write` sandbox |
+| CodeArts | `plan` agent | `build` agent with `--auto`, in a sandbox |
+| OpenAI and compatible APIs | The app's tools that read and search files | Adds tools that create and edit files in the project folder |
 
-ควรใช้กับโฟลเดอร์ที่มี git เพื่อดูและย้อนการแก้ไขได้ เนื้อหาที่ agent อ่าน ความจำ และผลงานที่ส่งต่อ จะถูกส่งไปยังผู้ให้บริการของ agent นั้น
+Use folders under git, so you can see and undo changes. What an agent reads, the memory and the results handed on are sent to the provider of that agent.
 
-## การถามกลับ
+## Questions back to you
 
-agent ถามได้เมื่อจบการทำงานช่วงหนึ่ง แล้วกล่องจะรอคำตอบ Claude และ Codex คุยต่อในบทสนทนาเดิม CodeArts เริ่มกล่องนั้นใหม่พร้อมคำถามและคำตอบ
+An agent can ask a question at the end of a turn, and its box waits for your answer. Claude, Codex, OpenAI and compatible APIs go on in the same conversation. CodeArts starts the box again with the question and your answer.
 
-## เริ่ม project
+## Start a project
 
-กด + Project เลือกโฟลเดอร์ (หรือพิมพ์ path ใหม่ แอปจะสร้างโฟลเดอร์ให้) เลือกทีม แล้วเริ่มคุยกับหัวหน้างาน (Lead) ได้เลย หน้าจอเป็นภาษาอังกฤษ ส่วน agent ตอบเป็นภาษาที่คุณพิมพ์
+Click + Project, choose a folder (or type a new path and the app creates it), pick a team, and start talking to the lead. The screen is in English. Agents answer in the language you type.
 
-## แชตกับหัวหน้างาน
+## Chat with the lead
 
-แท็บ "Chat" คือที่สั่งงานหลัก คุยกับหัวหน้างาน (Claude) ต่อเนื่องได้ข้ามงาน หัวหน้างานแบ่งงานให้กล่องในแท็บ "Team & flow" ตรวจผล สั่งแก้ แล้วรายงาน ถ้าแค่ถาม หัวหน้างานตอบเองได้ พิมพ์เพิ่มระหว่างทีมทำงานได้ หัวหน้างานจะอ่านในตาถัดไป กดแถวของแต่ละงานเพื่อเปิดรายละเอียดข้างแชต ในนั้นมีลิงก์กลับไปจุดที่งานถูกสั่ง ถ้า agent ถามพร้อมตัวเลือก กดเลือกได้เลย หรือกด "Something else" เพื่อพิมพ์เอง กราฟทางซ้ายของแชตบอกว่าใครส่งงานให้ใคร กดที่จุดเพื่อเปิดรายละเอียด สีของแต่ละกล่องตั้งได้ใน Team & flow "New chat" ใช้เมื่อเปลี่ยนเรื่องหรือบทสนทนายาวเกินไป
+The "Chat" tab is the main place to give work. You can keep one conversation going with the lead across jobs. The lead gives work to the boxes in "Team & flow", checks the results, asks for fixes and reports back. For a plain question, the lead answers by itself. You can add messages while the team works, and the lead reads them on its next turn.
 
-หัวหน้างานอ่านไฟล์ได้แต่แก้ไม่ได้ สั่งได้ไม่เกิน 5 ชุดต่องาน ชุดละไม่เกิน 8 งานย่อย ถ้ากล่องไหนไม่สำเร็จ หัวหน้างานจะรู้และตัดสินใจต่อเอง เส้นในผังใช้เฉพาะตอนกด "Run flow"
+Click a job's row to open its details beside the chat, with a link back to where the job was given. When an agent asks with choices, click one, or click "Something else" to type your own. The graph on the left of the chat shows who gave work to whom. Click a point to open its details. You can set the colour of each box in "Team & flow". Use "New chat" when you change the subject or the conversation gets too long.
 
-## แก้ทีมและผัง
+The lead can read files but not edit them. It can give out work at most 5 times per job, with at most 8 tasks each time. If a box fails, the lead is told and decides what to do. The lines in the flow are used only by "Run flow".
 
-การแก้ไขในหน้า Team & flow เป็นร่าง กด Save (หรือ ⌘S) ถึงจะมีผล Chat และ Run flow ใช้ทีมที่บันทึกแล้ว กด Discard เพื่อทิ้งร่าง ร่างเก็บไว้ในเครื่องจนกว่าจะบันทึกหรือทิ้ง ส่วน Save as flow เก็บเป็น flow ไว้เปิดภายหลังโดยไม่เปลี่ยนทีม
+## Edit the team and flow
+
+Changes on the "Team & flow" page are a draft. They take effect when you press Save (or ⌘S). Chat and Run flow use the saved team. Press Discard to drop the draft. The draft is kept on this computer until you save or discard it. "Save as flow" keeps a flow to open later without changing the team.
 
 ## Connections
 
-เมนู "Connections & agents" คือที่รวมบัญชีและบริการที่ใช้ทำงาน ตั้งชื่อได้และมีหลายตัวต่อประเภทได้ แล้วเลือก Source กับ Model ให้แต่ละกล่อง, agent หรือ Lead การเปลี่ยน source จะเริ่ม session ใหม่
+"Connections & agents" holds the accounts and services that do the work. You can name them and have several of each type. Then choose a Source and a Model for each box, agent or the lead. Changing the source starts a new session.
 
-| ประเภท | เชื่อมต่ออย่างไร | ค่าใช้จ่าย |
+| Type | How to connect | Cost |
 |---|---|---|
-| Claude account | เข้าสู่ระบบใน Terminal ผ่าน Claude Code แต่ละบัญชีมีโฟลเดอร์ของตัวเองใน data/logins (CLAUDE_CONFIG_DIR) | limit ของแพ็กเกจ |
-| Codex account | เข้าสู่ระบบใน Terminal ผ่าน `codex login` (CODEX_HOME) | limit ของแพ็กเกจ |
-| OpenAI API | คีย์ API | จ่ายตามการใช้ |
-| Compatible API | ที่อยู่และคีย์ของบริการที่ใช้รูปแบบ OpenAI Chat Completions รวมถึง server ในเครื่อง | ตามผู้ให้บริการ |
-| CodeArts key | AK และ SK | ตามผู้ให้บริการ |
+| Claude account | Sign in from Terminal through Claude Code. Each added account has its own folder in `data/logins` (`CLAUDE_CONFIG_DIR`) | The limits of your plan |
+| Codex account | Sign in from Terminal with `codex login` (`CODEX_HOME`) | The limits of your plan |
+| OpenAI API | API key | Pay per use |
+| Compatible API | Address and key of a service that speaks OpenAI Chat Completions, including a local server | Set by the provider |
+| CodeArts key | AK and SK | Set by the provider |
 
-คีย์เก็บใน Keychain ของ Mac ไม่อยู่ใน `data/` ปุ่ม Test บันทึกแล้วเช็กคีย์ รายชื่อ model และดูว่า model ใช้เครื่องมือได้ไหม ซึ่งเสียค่าใช้จ่ายเล็กน้อย
+Keys are kept in the macOS Keychain, not in `data/`. The Test button saves, checks the key, lists the models and checks whether the model can use tools. It costs a little.
 
-OpenAI และ Compatible API อ่าน ค้น และแก้ไฟล์ผ่านเครื่องมือของแอป เข้าถึงได้เฉพาะโฟลเดอร์ project (และอ่านความจำของ project) เปิดไฟล์ที่มักเก็บรหัสอย่าง `.env` หรือ `.git` ไม่ได้ และรันคำสั่งไม่ได้ ไฟล์ที่เปิดอ่านจะถูกส่งไปยังผู้ให้บริการนั้น บทสนทนาเก็บใน `data/talks` 30 วัน
+OpenAI and compatible APIs read, search and edit files through the app's own tools. They can reach only the project folder (and read the project's memory). They cannot open files that usually hold secrets, such as `.env`, or `.git`, and they cannot run commands. Files they read are sent to that provider. Conversations are kept in `data/talks` for 30 days.
 
-เพดานรายเดือนนับจากราคาต่อ token คำขอที่ทำให้ถึงเพดานยังต้องจ่าย และอาจมีอีกคำขอที่ส่งไปแล้ว ควรตั้งเพดานที่ผู้ให้บริการด้วย ราคาของ OpenAI ในโปรแกรมเป็นของเดือนธันวาคม 2026 แก้ได้ในหน้า connection
+The monthly cap is counted from the price per token. The request that reaches the cap is still paid for, and one more may already have been sent, so also set a limit at the provider. The OpenAI prices in the app are from December 2026. You can change them on the connection page.
 
-แก้ชื่อหรือลบได้ทุก connection ถ้ายังมีกล่อง, agent หรือ Lead ใช้อยู่ แอปจะให้เลือกว่าจะย้ายไปใช้ตัวไหน รายการ "on this computer" ที่ลบจะหายจากแอปเท่านั้น login และคีย์บน Mac ยังอยู่ และกด Put back เพื่อเอากลับได้
+You can rename or delete any connection. If a box, agent or lead still uses it, the app asks which one takes over. Deleting an "on this computer" entry only removes it from the app. The login and key on the Mac stay, and "Put back" brings it back.
 
-Connection คือที่ที่งานรัน ส่วน agent คือคนทำงานที่ตั้งชื่อเองได้ ประกอบด้วย connection, model และคำสั่งประจำ จะไม่สร้าง agent เลยก็ได้
+A connection is where the work runs. An agent is a worker you name yourself: a connection, a model and standing instructions. You don't need any agents.
 
-แถบล่างแสดง limit ที่เหลือและค่าใช้จ่ายของเดือน แอปไม่สลับบัญชีให้เองเมื่อ limit หมด
+The bottom bar shows what is left of each limit and what you have spent this month. The app never switches accounts by itself when a limit runs out.
 
-## Agents และ Pools
+## Agents and pools
 
-เมนู "Connections & agents" มุมล่างซ้ายใช้ร่วมกันทุก project ตั้งชื่อ, source, model, คำสั่งประจำ และจำนวนงานที่ทำพร้อมกันได้ (1 ถึง 5) แล้วเลือกใช้ในช่อง Source ของกล่อง Pool คือกลุ่ม agent งานจะไปที่ตัวที่ว่างที่สุด ถ้าเต็มทุกตัวกล่องจะรอ การตอบคำถามและ session ที่ทำต่อจะกลับไปที่ agent ตัวเดิมเสมอเพื่อรักษาบริบทและ cache ลบ agent แล้วกล่องที่ใช้อยู่จะใช้ model เดิมต่อ
+Set these up under "Connections & agents" at the bottom left. All projects share them. An agent has a name, source, model, standing instructions and the number of jobs it takes at once (1 to 5). Choose it in a box's Source field. A pool is a group of agents. A job goes to the least busy one, and the box waits if all are full. Answers to questions and continued sessions go back to the same agent, which keeps its context and cache. If you delete an agent, boxes that used it keep its connection and model.
 
-## ประวัติ
+## History
 
-แท็บ "Runs" เก็บทุกงาน ดูเป็นแชตหรือผังได้ prompt, thinking และเครื่องมือพับไว้ กดเพื่อเปิด
+The "Runs" tab keeps every job, shown as a chat or as a flow. Prompts, thinking and tools are folded. Click to open them.
 
-| Agent | Prompt | Thinking | เครื่องมือ | Response |
+| Agent | Prompt | Thinking | Tools | Response |
 |---|---|---|---|---|
-| Claude | มี | ฉบับสรุปที่ Claude ส่งมา | มี | มี |
-| Codex | มี | เท่าที่ Codex ส่งมา | มี | มี |
-| CodeArts | มี | ไม่มี | ไม่มี | มี |
+| Claude | Yes | The summary Claude sends | Yes | Yes |
+| Codex | Yes | As far as Codex sends it | Yes | Yes |
+| CodeArts | Yes | No | No | Yes |
+| OpenAI API | Yes | No | Yes | Yes |
+| Compatible API | Yes | If the model sends it | Yes | Yes |
 
-บันทึกอยู่ใน `data/projects/<id>/runs/` บนเครื่องนี้ และอาจมีเนื้อหาไฟล์ที่ agent เปิดอ่าน
+The records are in `data/projects/<id>/runs/` on this computer. They may include the content of files that agents opened.
 
-## ความจำ
+## Memory
 
-เป็นไฟล์ธรรมดาในโฟลเดอร์ `data/projects/<id>/memory/` ใส่ไฟล์เพิ่มจากแอปหรือ Finder ได้ ไฟล์ละไม่เกิน 10 MB แอปเปิดดูข้อความ, Markdown, CSV, JSON, รูป และ PDF ได้ ทุกกล่องได้อ่าน `memory.md` ก่อนเริ่มงาน และเห็นรายชื่อไฟล์อื่นเพื่อเปิดอ่านเมื่อเกี่ยวข้อง
+Plain files in `data/projects/<id>/memory/`. Add files from the app or Finder, up to 10 MB each. The app can show text, Markdown, CSV, JSON, images and PDF. Every box reads `memory.md` before it starts, and sees the names of the other files so it can open the ones that matter.
 
-## Session
+## Sessions
 
-ปกติทุกกล่องเริ่ม session ใหม่ทุกรอบ กล่อง Claude, OpenAI และ Compatible API เลือก "Continue the last run" ได้ในช่อง Session จะต่อจากรอบล่าสุดที่กล่องนั้นทำเสร็จ การเปลี่ยนชื่อกล่องหรือโฟลเดอร์ หรือ session เดิมถูก Claude ลบไปแล้ว จะเริ่มใหม่ให้เอง session ที่ยาวขึ้นใช้โควตาต่อรอบมากขึ้น
+By default every box starts a new session on each run. Boxes on Claude, OpenAI and compatible APIs can choose "Continue the last run" in the Session field. They then go on from the last run that box finished. A new session starts if you rename the box or folder, or if the old session is gone. Longer sessions use more quota per run.
 
-## ข้อมูล
+## Data
 
-`data/db.json` คือ workspace, project และผัง `data/projects/<id>/memory/` คือความจำ และ `data/projects/<id>/runs/` คือประวัติแต่ละรอบ project ที่ลบแล้วย้ายไป `data/trash/`
+`data/db.json` holds workspaces, projects and flows. `data/projects/<id>/memory/` is the memory, and `data/projects/<id>/runs/` is the history of each run. Deleted projects move to `data/trash/`.
 
-## ทดสอบ
+## Tests
 
 ```
 node --test test/*.test.mjs
 ```
 
-เทสต์ใช้คำสั่งจำลอง ไม่เรียก AI จริง
+The tests use fake commands and never call a real AI.
