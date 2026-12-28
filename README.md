@@ -2,6 +2,87 @@
 
 Hands work between Claude, Codex, CodeArts and OpenAI-style APIs. It runs in the background on a Mac, and you control it from the Agent Flow app.
 
+## How it works
+
+Agent Flow is a small local server. It starts AI programs as separate processes, passes text between them and saves everything as files. The window only shows what the server is doing, so work goes on after you close it.
+
+```mermaid
+flowchart TB
+  W["Agent Flow window<br>(Swift, shows a web page)"]
+  subgraph S["Background service (Node.js, no extra packages)"]
+    E["Engine<br>runs the boxes"]
+    L["Lead<br>splits and checks work"]
+    C["Connections<br>accounts, keys, cost"]
+    D["Store<br>plain files"]
+  end
+  W <-->|"HTTP and live events on 127.0.0.1:4317"| S
+  E -->|one process per job| A["Claude Code, Codex, CodeArts"]
+  E -->|one process per job| K["Built-in worker<br>OpenAI and compatible APIs"]
+  A --> P["Your project folder"]
+  K --> P
+  D --- F[("data/")]
+  C --- H[("macOS Keychain")]
+```
+
+### The parts
+
+| Part | Where | What it does |
+|---|---|---|
+| Window | `mac/window.swift` | A native frame around the page. It starts the service if it is not running |
+| Screen | `public/` | Chat, team editor, runs, memory and connections. It sends your actions to the service and receives live updates |
+| Server | `server.mjs` | Serves the page and the API on this Mac only |
+| Engine | `lib/engine.mjs` | Decides which box can start, builds its prompt, runs it and saves the result |
+| Lead | `lib/boss.mjs` | Tells the lead how to work, and turns its orders into jobs |
+| Adapters | `lib/agents.mjs` | Knows how to start each program and read its output |
+| Worker | `lib/worker.mjs`, `lib/files.mjs` | Talks to OpenAI-style APIs and gives them file tools limited to the project folder |
+| Connections | `lib/logins.mjs` | Accounts, API keys, limits and spending |
+| Store | `lib/store.mjs` | Projects, teams, runs and memory as files |
+
+### When you send a message in Chat
+
+```mermaid
+sequenceDiagram
+  participant You
+  participant Service
+  participant Lead
+  participant Team as Team boxes
+  You->>Service: message
+  Service->>Service: save a new run to disk
+  Service->>Lead: your message, the team, project rules and memory
+  alt a simple question
+    Lead-->>You: answer
+  else work to do
+    Lead->>Service: orders, one for each job
+    Service->>Team: job, role instructions, memory, earlier results
+    Team-->>Service: result, or a question for you
+    Service->>Lead: results
+    Lead-->>You: report, or more orders
+  end
+```
+
+The lead writes its orders as text in a set format (`<assign>`), and the service turns each one into a job. It can give out up to 8 jobs at a time and order more up to 5 times. If an order is malformed, the lead gets one chance to correct it.
+
+**Run flow** works without the lead. Each box starts when the boxes before it are done, and receives their results.
+
+### Rules the engine follows
+
+- Agents never talk to each other directly. The service passes their results on. Boxes in one project also see the same files.
+- Jobs that do not depend on each other run at the same time. A box that can edit files runs alone.
+- A question from an agent (`<ask>`) pauses its box until you answer, and the Mac shows a notification.
+- A fact an agent wants to keep (`<remember>`) is added to the project memory.
+- Every change of state is written to disk, so a run can be picked up after a restart.
+- A job is stopped after 30 minutes.
+
+### Words used in the app
+
+A **workspace** is a group of projects. A **project** has its own folder, team, runs and memory. A **connection** is an account or service, an **agent** is a named worker that uses one, and a **box** is a role in the team.
+
+### Limits
+
+- Everything depends on this Mac being awake and logged in.
+- If one of the programs changes its commands or output, its adapter in `lib/agents.mjs` has to be updated.
+- The app runs on your Mac, but the models do not, unless you connect a local one. Prompts and the files agents open go to the provider you chose.
+
 ## Install or update
 
 You need Node.js 20 or newer. Double-click `install.command`. The installer creates:
