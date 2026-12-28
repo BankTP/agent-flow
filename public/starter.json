@@ -1,0 +1,146 @@
+[
+ {
+  "name": "Build and review",
+  "flow": {
+   "n": [
+    {
+     "id": 1,
+     "a": "claude",
+     "m": "opus",
+     "t": "Plan",
+     "p": "Break the job into steps and say what counts as done",
+     "w": 0,
+     "x": 90,
+     "y": 0
+    },
+    {
+     "id": 2,
+     "a": "claude",
+     "m": "sonnet",
+     "t": "Build",
+     "p": "Follow the plan you received",
+     "w": 1,
+     "x": 90,
+     "y": 140
+    },
+    {
+     "id": 3,
+     "a": "codex",
+     "m": "gpt-6.3-astra",
+     "t": "Review",
+     "p": "Find bugs and risks. Do not edit files",
+     "w": 0,
+     "x": 0,
+     "y": 280
+    },
+    {
+     "id": 4,
+     "a": "codearts",
+     "m": "default",
+     "t": "Suggest tests",
+     "p": "Say which test cases are missing",
+     "w": 0,
+     "x": 180,
+     "y": 280
+    },
+    {
+     "id": 5,
+     "a": "claude",
+     "m": "haiku",
+     "t": "Summarize",
+     "p": "Combine the comments and say what needs a decision",
+     "w": 0,
+     "x": 90,
+     "y": 420
+    }
+   ],
+   "e": [
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     4,
+     5
+    ]
+   ]
+  }
+ },
+ {
+  "name": "Ask several, then compare",
+  "flow": {
+   "n": [
+    {
+     "id": 1,
+     "a": "claude",
+     "m": "sonnet",
+     "t": "Frame the question",
+     "p": "Write a clear question",
+     "w": 0,
+     "x": 90,
+     "y": 0
+    },
+    {
+     "id": 2,
+     "a": "codex",
+     "m": "gpt-6.2-sol",
+     "t": "Answer 1",
+     "p": "Answer with reasons",
+     "w": 0,
+     "x": 0,
+     "y": 140
+    },
+    {
+     "id": 3,
+     "a": "codearts",
+     "m": "default",
+     "t": "Answer 2",
+     "p": "Answer with reasons",
+     "w": 0,
+     "x": 180,
+     "y": 140
+    },
+    {
+     "id": 4,
+     "a": "claude",
+     "m": "opus",
+     "t": "Compare and choose",
+     "p": "Point out where they differ, then recommend one",
+     "w": 0,
+     "x": 90,
+     "y": 280
+    }
+   ],
+   "e": [
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     3,
+     4
+    ]
+   ]
+  }
+ }
+]

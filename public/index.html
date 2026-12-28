@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Agent Flow</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="token" content="__TOKEN__">
+<link rel="stylesheet" href="/style.css"></head><body>
+<div id="boot" role="status"><div><b>Agent Flow</b><i aria-hidden="true"></i><p>Opening your projects</p></div></div>
+<header id="top"><div id="head"><div><b id="badge" aria-hidden="true"></b><h2 id="pname"></h2></div><div class="tabs" role="tablist" style="flex:none"><button role="tab" data-tab="chat">Chat</button><button role="tab" data-tab="flow">Team & flow</button><button role="tab" data-tab="runs">Runs</button><button role="tab" data-tab="memory">Memory</button><button role="tab" data-tab="settings">Settings</button></div></div><h1>Agent Flow</h1></header>
+<nav id="nav" aria-label="Workspaces and projects"><h2>Projects</h2><div class="add2"><button id="addp" disabled>+ Project</button><button id="addws" disabled>+ Workspace</button></div><div id="tree"></div><button id="agents">Connections & agents</button></nav><div class="grip" data-w="nav" data-min="150"></div>
+<div id="main">
+<div id="asks" hidden></div>
+<div id="empty" hidden><h2>Create your first project</h2><p>Pick a folder and a team, then tell the lead what you want.</p><button class="pri" id="first">New project</button></div>
+<div id="body">
+<div id="runs" class="col"></div><div class="grip" data-w="runs" data-min="140"></div>
+<div id="center">
+<form id="new"><label>Run the flow without the lead<textarea id="task" rows="1" placeholder="e.g. Add a CSV export button to the report page"></textarea></label><button>Run flow</button></form>
+<div class="bar" id="bar"><select id="addlib" aria-label="Add a role"></select><button id="undo">Undo</button><select id="flows" aria-label="Open flow"></select><input id="fname" aria-label="Flow name" placeholder="Flow name" maxlength="60"><button id="savef">Save as flow</button><span id="dirty" hidden><span>Unsaved changes</span><button id="ddrop">Discard</button><button id="dsave" class="pri">Save</button></span></div>
+<div class="bar" id="rbar"></div>
+<div id="chat" class="chat" tabindex="0" aria-label="Conversation" hidden></div><form id="composer" hidden><div id="towho"></div><div class="cr"><textarea id="say" rows="2" aria-label="Message"></textarea><button class="pri" id="saygo">Send</button></div><div id="cbar" hidden><span id="cstate"></span><button type="button" id="cstop">Stop</button><button type="button" id="cresume">Resume</button><button type="button" id="bossset">Lead settings</button><button type="button" id="cnew">New chat</button></div></form>
+<div id="stage"><div id="world"><svg id="lines" aria-hidden="true"></svg><div id="nodes"></div></div><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="fit">Fit</button></div></div>
+</div>
+<div class="grip" data-w="panel" data-min="240"></div><aside id="panel" class="col"></aside>
+<div id="page" class="col" style="flex:1"></div>
+</div>
+<div id="msg" role="status"></div></div>
+<footer id="status"><small id="pdir"></small><button id="quota" title="Connections, what is left of their limits and what they cost"></button><div id="tools">Checking tools</div></footer>
+<dialog id="dlg"><form method="dialog" id="dform"></form></dialog>
+<script type="module" src="/app.js"></script></body></html>
